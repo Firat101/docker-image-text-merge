@@ -5,12 +5,10 @@ const app = express();
 const PORT = process.env.PORT || 3000; // Render.com gibi platformlar PORT'u kendi ayarlar
 
 // GET /generate?imageUrl=...&text=... endpoint'i
-app.get('/generate', async (req, res) => {
-  const { imageUrl, text } = req.query;
+app.post('/generate', async (req, res) => {
+  const { imageUrl, list_options, items } = req.body;
 
-  if (!imageUrl || !text) {
-    return res.status(400).send({ error: 'Lutfen "imageUrl" ve "text" parametrelerini gonderin.' });
-  }
+  
 
   try {
     // 1. Arka plan resmini URL'den yukle
@@ -27,14 +25,18 @@ app.get('/generate', async (req, res) => {
 
     // 4. Metni ekle (Placeholder'i doldur)
     // Bu kismi istedigin gibi gelistirebilirsin (font, boyut, konum vb.)
-    const fontSize = height / 10; // Resim yuksekligine gore dinamik font boyutu
-    context.fillStyle = '#FFFFFF';
-    context.font = `bold ${fontSize}px Arial`;
-    context.textAlign = 'center';
-    context.textBaseline = 'middle';
+    let currentY = list_options.start_y;
+    context.font = `${list_options.font_size}px Arial`;
+    context.fillStyle = list_options.color;
 
     // Metni ortala
-    context.fillText(text, width / 2, height / 2);
+    items.forEach((itemText) => {
+    // Metni yaz
+    context.fillText(itemText, list_options.start_x, currentY);
+    
+    // Bir sonraki satir icin Y konumunu artir
+    currentY += list_options.line_height; 
+  });
 
     // 5. Resmi buffer'a cevir ve dondur
     const buffer = canvas.toBuffer('image/png');
